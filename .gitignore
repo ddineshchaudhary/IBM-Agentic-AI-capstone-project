@@ -1,0 +1,76 @@
+
+# ==========================================
+# BookWorm - E-Bookstore Project
+# ==========================================
+
+# ---------- Environment Variables & Secrets ----------
+.env
+.env.*
+!.env.example
+*.env
+
+# ---------- Frontend (React + Vite) ----------
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.vite/
+frontend/coverage/
+
+# npm logs
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/pnpm-debug.log*
+
+# ---------- Backend (Java + Spring Boot + Maven) ----------
+backend/target/
+backend/*.jar
+backend/*.war
+backend/*.class
+
+# Maven wrapper downloaded files
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# ---------- Java ----------
+*.class
+*.log
+hs_err_pid*
+
+# ---------- IDE & Editors ----------
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+.factorypath
+
+# ---------- Operating System ----------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---------- Database ----------
+*.sql
+*.dump
+*.bak
+*.sqlite
+*.db
+
+# ---------- Temporary Files ----------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ---------- Test & Coverage Reports ----------
+coverage/
+.nyc_output/
+test-results/
+surefire-reports/
+
+# ---------- Build & Cache ----------
+.cache/
+.tmp/
+temp/
+logs/
