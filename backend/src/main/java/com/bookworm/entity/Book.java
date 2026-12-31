@@ -47,6 +47,14 @@ public class Book {
     @JoinColumn(name = "category_id")
     private Category category;
 
+    // Copies available in stock (existing books start with 50)
+    @Column(columnDefinition = "integer default 50")
+    private Integer stock = 50;
+
+    // false = hidden from the storefront (soft delete)
+    @Column(columnDefinition = "boolean default true")
+    private Boolean active = true;
+
     @Column(name = "is_featured")
     private Boolean isFeatured = false;
 

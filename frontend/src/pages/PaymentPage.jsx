@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import api from '../services/api'
@@ -21,7 +21,7 @@ export default function PaymentPage() {
   const [useGiftPoints, setUseGiftPoints] = useState(false)
   const [giftPointsToUse, setGiftPointsToUse] = useState(0)
 
-  if (!state) { navigate('/cart'); return null }
+  if (!state) return <Navigate to="/cart" replace />
 
   const giftDiscount = useGiftPoints ? Math.min(giftPointsToUse, user?.giftPoints || 0) : 0
   const finalTotal = Math.max(0, (state.total || 0) - giftDiscount)
@@ -49,6 +49,7 @@ export default function PaymentPage() {
     return {
       id: Math.floor(Math.random() * 90000) + 10000,
       status: 'CONFIRMED',
+      createdAt: new Date().toISOString(),
       totalAmount: finalTotal,
       paymentMethod: method,
       estimatedDelivery: delivery.toISOString().split('T')[0],
@@ -75,9 +76,9 @@ export default function PaymentPage() {
       orderData = res.data
     } catch (e) {
       const msg = e.response?.data?.error
-      if (msg === 'Cart is empty') {
-        // Genuine empty cart — show real error
-        setError('Your cart is empty. Please add items before paying.')
+      if (msg) {
+        // The server deliberately rejected this order (empty cart, out of stock, ...) — show the real reason
+        setError(msg === 'Cart is empty' ? 'Your cart is empty. Please add items before paying.' : msg)
         setLoading(false)
         return
       }
@@ -88,14 +89,6 @@ export default function PaymentPage() {
     clearCart()
     api.get('/user/profile', { headers: { Authorization: `Bearer ${token}` } })
       .then(r => updateGiftPoints(r.data.giftPoints)).catch(() => {})
-
-    // Persist order locally so My Orders always shows it (covers mock/demo path too)
-    try {
-      const existing = JSON.parse(localStorage.getItem('bw_local_orders') || '[]')
-      // Keep only last 20 local orders to avoid unbounded growth
-      const updated = [orderData, ...existing].slice(0, 20)
-      localStorage.setItem('bw_local_orders', JSON.stringify(updated))
-    } catch (_) {}
 
     // Short processing delay for realistic feel
     await new Promise(r => setTimeout(r, 1500))
@@ -117,14 +110,14 @@ export default function PaymentPage() {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(135deg, #0d1b3e 0%, #1a0a2e 50%, #0a1628 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--overlay-bg)', display: 'flex', zIndex: 200, overflowY: 'auto', padding: 20 }}>
       {/* Decorative shapes */}
       <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         {[...Array(8)].map((_, i) => (
           <div key={i} style={{
             position: 'absolute',
-            width: 20 + Math.random() * 20,
-            height: 20 + Math.random() * 20,
+            width: 24 + (i % 4) * 6,
+            height: 24 + (i % 4) * 6,
             background: ['#e67e22', '#3498db', '#9b59b6', '#e74c3c'][i % 4],
             borderRadius: 2,
             transform: `rotate(${30 + i * 45}deg)`,

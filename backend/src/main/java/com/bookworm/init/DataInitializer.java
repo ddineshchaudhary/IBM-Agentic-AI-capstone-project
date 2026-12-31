@@ -1,6 +1,10 @@
 package com.bookworm.init;
 
 import com.bookworm.entity.Book;
+import com.bookworm.entity.User;
+import com.bookworm.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.bookworm.entity.Category;
 import com.bookworm.repository.BookRepository;
 import com.bookworm.repository.CategoryRepository;
@@ -20,8 +24,21 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private BookRepository bookRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Value("${admin.email:admin@bookworm.com}")
+    private String adminEmail;
+
+    @Value("${admin.password:admin123}")
+    private String adminPassword;
+
     @Override
     public void run(String... args) {
+        createAdminIfMissing();
         if (categoryRepository.count() > 0) return;
 
         List<String> categoryNames = List.of(
@@ -547,5 +564,18 @@ public class DataInitializer implements CommandLineRunner {
         bk.setIsBestseller(bestseller);
         bk.setIsNewLaunch(newLaunch);
         return bk;
+    }
+
+    /** Creates the default admin login the first time the app runs. */
+    private void createAdminIfMissing() {
+        if (userRepository.existsByEmail(adminEmail)) return;
+        User admin = new User();
+        admin.setUsername("Admin");
+        admin.setEmail(adminEmail);
+        admin.setPassword(passwordEncoder.encode(adminPassword));
+        admin.setRole("ADMIN");
+        admin.setGiftPoints(0);
+        userRepository.save(admin);
+        System.out.println("Default admin created -> " + adminEmail + " / " + adminPassword);
     }
 }

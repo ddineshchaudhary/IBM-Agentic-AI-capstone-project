@@ -5,6 +5,13 @@ import { useCart } from '../context/CartContext'
 import { getCoverColor } from '../components/BookCard'
 import api from '../services/api'
 
+// Most recent purchase first, oldest last
+const sortNewestFirst = (list) =>
+  [...list].sort((a, b) => {
+    const diff = (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0)
+    return diff !== 0 ? diff : (b.id || 0) - (a.id || 0)
+  })
+
 export default function OrdersPage() {
   const { token } = useAuth()
   const { fetchCart } = useCart()
@@ -14,22 +21,14 @@ export default function OrdersPage() {
   const [cancelling, setCancelling] = useState(null)
   const [buyingAgain, setBuyingAgain] = useState(null)
   const [message, setMessage] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
 
   useEffect(() => {
+    // Orders always come from the server, so each account only ever sees its own
+    try { localStorage.removeItem('bw_local_orders') } catch { /* ignore */ }
     api.get('/orders', { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => {
-        const apiOrders = r.data || []
-        // Merge any locally-stored orders (e.g. from demo/mock payment) that aren't in the API response
-        const local = JSON.parse(localStorage.getItem('bw_local_orders') || '[]')
-        const apiIds = new Set(apiOrders.map(o => o.id))
-        const missing = local.filter(o => !apiIds.has(o.id))
-        setOrders([...missing, ...apiOrders])
-      })
-      .catch(() => {
-        // If API fails, still show local orders
-        const local = JSON.parse(localStorage.getItem('bw_local_orders') || '[]')
-        setOrders(local)
-      })
+      .then(r => setOrders(sortNewestFirst(r.data || [])))
+      .catch(() => setOrders([]))
       .finally(() => setLoading(false))
   }, [token])
 
@@ -85,12 +84,24 @@ export default function OrdersPage() {
   const statusClass = (s) => `status-${s.toLowerCase()}`
   const formatDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
+  const visibleOrders = statusFilter ? orders.filter(o => o.status === statusFilter) : orders
+
   if (loading) return <div className="spinner-container"><div className="spinner-border" style={{ color: 'var(--accent-blue)' }} /></div>
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: 20 }}>
+    <div className="page-wrap" style={{ maxWidth: 960 }}>
       <div className="breadcrumb-custom"><Link to="/">Home</Link> / My Orders</div>
-      <h4 style={{ color: 'var(--text-primary)', marginBottom: 20 }}>My Orders</h4>
+      <div className="page-head"><div><h3>My Orders</h3><p>{orders.length} {orders.length === 1 ? 'order' : 'orders'} placed</p></div></div>
+
+      {orders.length > 0 && (
+        <div className="chip-row">
+          {['', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map(st => (
+            <button key={st || 'all'} className={`chip ${statusFilter === st ? 'active' : ''}`} onClick={() => setStatusFilter(st)}>
+              {st ? st.charAt(0) + st.slice(1).toLowerCase() : 'All'} ({st ? orders.filter(o => o.status === st).length : orders.length})
+            </button>
+          ))}
+        </div>
+      )}
 
       {message && (
         <div className={message.includes('cancel') || message.includes('Failed') ? 'alert-custom mb-3' : 'alert-success-custom mb-3'}>
@@ -105,7 +116,8 @@ export default function OrdersPage() {
           <Link to="/" className="btn-primary-custom">Browse Books</Link>
         </div>
       ) : (
-        orders.map(order => (
+        visibleOrders.length === 0 ? <p style={{ color: 'var(--text-secondary)' }}>No {statusFilter.toLowerCase()} orders.</p> :
+        visibleOrders.map(order => (
           <div key={order.id} className="order-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
               <div>

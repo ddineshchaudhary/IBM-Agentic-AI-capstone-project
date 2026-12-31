@@ -73,6 +73,28 @@ Open `http://localhost:5173` in your browser.
 - **Recommendations**: Based on past purchase categories
 - **Authors Page**: Browse all authors and their books
 
+## Admin Panel
+
+A default admin account is created automatically on first start:
+
+| | |
+|---|---|
+| Email | `admin@bookworm.com` |
+| Password | `admin123` |
+
+(Change them with `admin.email` / `admin.password` in `application.properties` before the first run, or make another user an admin from **Admin → Users**.)
+
+Log in with that account and you are taken to `/admin`:
+
+- **Dashboard**: revenue, orders, customers, 7-day revenue chart, top sellers, low-stock list, recent orders
+- **Books & Stock**: add, edit, hide or delete books, set stock (+/−/exact), filter by stock level
+- **Orders**: all customer orders, filter/search, move through CONFIRMED → SHIPPED → DELIVERED, or cancel (stock is restored)
+- **Categories**: add, rename, delete
+- **Users**: customers with order counts and spend, grant or remove admin
+- **Reviews**: remove inappropriate reviews
+
+Stock is enforced in the store: customers cannot add more copies than exist, checkout reduces stock, and cancelling an order puts it back.
+
 ## Main User Flow
 
 ```

@@ -16,6 +16,12 @@ export default function CartPage() {
   const [coupon, setCoupon] = useState('')
   const [couponApplied, setCouponApplied] = useState(false)
   const [couponError, setCouponError] = useState('')
+  const [cartError, setCartError] = useState('')
+
+  const changeQty = async (itemId, qty) => {
+    try { setCartError(''); await updateQuantity(itemId, qty) }
+    catch (e) { setCartError(e.response?.data?.error || 'Could not update quantity') }
+  }
   const [address, setAddress] = useState({
     firstName: '', lastName: '', address: '', email: '', city: '', pin: '', phone: '', state: '', country: 'India'
   })
@@ -64,19 +70,20 @@ export default function CartPage() {
   }
 
   if (cartItems.length === 0) return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 60px)', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 120px)', gap: 16 }}>
       <i className="bi bi-cart-x" style={{ fontSize: '4rem', color: 'var(--text-muted)' }}></i>
       <h4 style={{ color: 'var(--text-secondary)' }}>Your cart is empty</h4>
-      <Link to="/" className="btn-primary-custom">Browse Books</Link>
+      <Link to="/" className="btn-primary-custom" style={{ textDecoration: 'none' }}>Browse Books</Link>
     </div>
   )
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: 20 }}>
+    <div className="page-wrap">
       <div className="breadcrumb-custom">
         <Link to="/">Home</Link> / Shopping Cart
       </div>
       <h4 style={{ marginBottom: 20, color: 'var(--text-primary)' }}>Shopping Cart</h4>
+      {cartError && <div className="alert-custom mb-3">{cartError}</div>}
 
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
         {/* Left: items + address */}
@@ -97,9 +104,9 @@ export default function CartPage() {
                   <div style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: 10 }}>₹{item.book.price}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div className="qty-control">
-                      <button className="qty-btn" onClick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
+                      <button className="qty-btn" onClick={() => changeQty(item.id, item.quantity - 1)}>−</button>
                       <span style={{ color: 'var(--text-primary)', minWidth: 20, textAlign: 'center' }}>{item.quantity}</span>
-                      <button className="qty-btn" onClick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+                      <button className="qty-btn" onClick={() => changeQty(item.id, item.quantity + 1)}>+</button>
                     </div>
                     <button onClick={() => removeItem(item.id)} style={{ background: 'none', border: 'none', color: 'var(--accent-red)', cursor: 'pointer', fontSize: '0.85rem' }}>
                       <i className="bi bi-trash me-1"></i>Remove
@@ -188,10 +195,10 @@ export default function CartPage() {
         </div>
 
         {/* Right: Grand Total */}
-        <div style={{ width: 300, flexShrink: 0 }}>
+        <div style={{ width: 320, flexShrink: 0 }}>
           <div className="summary-card">
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-              <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, #1a3a6e, #2d6be4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-blue), #6f42c1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <i className="bi bi-book-fill" style={{ fontSize: '2rem', color: 'white' }}></i>
               </div>
             </div>

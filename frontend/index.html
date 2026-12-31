@@ -7,6 +7,9 @@
     <title>BookWorm - Your Online Bookstore</title>
   </head>
   <body>
+    <script>
+      try { var t = localStorage.getItem('bookworm_theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

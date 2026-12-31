@@ -28,7 +28,8 @@ public class UserController {
                     "id", user.getId(),
                     "username", user.getUsername(),
                     "email", user.getEmail(),
-                    "giftPoints", user.getGiftPoints()
+                    "giftPoints", user.getGiftPoints(),
+                    "role", user.getRole() == null ? "USER" : user.getRole()
             ));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

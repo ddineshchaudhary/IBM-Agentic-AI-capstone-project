@@ -30,7 +30,14 @@ public class CartService {
     }
 
     public CartItem addToCart(Long userId, Long bookId, int quantity) {
+        Book stockBook = bookRepository.findById(bookId).orElseThrow(() -> new RuntimeException("Book not found"));
+        if (Boolean.FALSE.equals(stockBook.getActive())) throw new RuntimeException("Book not available");
+        int inStock = stockBook.getStock() == null ? 0 : stockBook.getStock();
         Optional<CartItem> existing = cartItemRepository.findByUserIdAndBookId(userId, bookId);
+        int alreadyInCart = existing.map(CartItem::getQuantity).orElse(0);
+        if (alreadyInCart + quantity > inStock) {
+            throw new RuntimeException(inStock == 0 ? "Out of stock" : "Only " + inStock + " copies available");
+        }
         if (existing.isPresent()) {
             CartItem item = existing.get();
             item.setQuantity(item.getQuantity() + quantity);
@@ -54,6 +61,10 @@ public class CartService {
         if (quantity <= 0) {
             cartItemRepository.delete(item);
             return null;
+        }
+        int inStock = item.getBook().getStock() == null ? 0 : item.getBook().getStock();
+        if (quantity > inStock) {
+            throw new RuntimeException("Only " + inStock + " copies available");
         }
         item.setQuantity(quantity);
         return cartItemRepository.save(item);

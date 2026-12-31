@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { useWishlist } from '../context/WishlistContext'
 import { getCoverColor } from '../components/BookCard'
 import { StarDisplay, StarInput } from '../components/StarRating'
 
@@ -11,12 +12,14 @@ export default function BookDetailPage() {
   const navigate = useNavigate()
   const { user, token } = useAuth()
   const { addToCart } = useCart()
+  const { isInWishlist, toggleWishlist } = useWishlist()
+  const [actionError, setActionError] = useState('')
 
   const [book, setBook] = useState(null)
   const [related, setRelated] = useState([])
   const [reviews, setReviews] = useState([])
   const [review, setReview] = useState({ rating: 0, comment: '' })
-  const [inWishlist, setInWishlist] = useState(false)
+  const inWishlist = isInWishlist(Number(id))
   const [addedToCart, setAddedToCart] = useState(false)
   const [loading, setLoading] = useState(true)
   const [reviewError, setReviewError] = useState('')
@@ -34,27 +37,27 @@ export default function BookDetailPage() {
     }).catch(() => navigate('/'))
       .finally(() => setLoading(false))
 
-    if (token) {
-      api.get(`/wishlist/check/${id}`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => setInWishlist(r.data.inWishlist)).catch(() => {})
-    }
   }, [id, token, navigate])
 
   const handleAddToCart = async () => {
     if (!user) { navigate('/login'); return }
-    await addToCart(book.id)
-    setAddedToCart(true)
-    setTimeout(() => setAddedToCart(false), 2000)
+    try {
+      await addToCart(book.id)
+      setActionError('')
+      setAddedToCart(true)
+      setTimeout(() => setAddedToCart(false), 2000)
+    } catch (err) {
+      setActionError(err.response?.data?.error || 'Could not add to cart. Please try again.')
+    }
   }
 
   const handleWishlist = async () => {
     if (!user) { navigate('/login'); return }
-    if (inWishlist) {
-      await api.delete(`/wishlist/remove/${id}`, { headers: { Authorization: `Bearer ${token}` } })
-      setInWishlist(false)
-    } else {
-      await api.post(`/wishlist/add/${id}`, {}, { headers: { Authorization: `Bearer ${token}` } })
-      setInWishlist(true)
+    try {
+      await toggleWishlist(book.id)
+      setActionError('')
+    } catch {
+      setActionError('Could not update wishlist. Please try again.')
     }
   }
 
@@ -84,7 +87,7 @@ export default function BookDetailPage() {
   }
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: 20 }}>
+    <div className="page-wrap">
       {/* Breadcrumb */}
       <div className="breadcrumb-custom">
         <Link to="/">Home</Link> / <Link to="/">{book.category?.name}</Link> / {book.title}
@@ -112,18 +115,23 @@ export default function BookDetailPage() {
                 <span className="category-tag" style={{ fontSize: '0.8rem' }}>{book.category?.name}</span>
               </div>
               <div className="book-price" style={{ fontSize: '1.5rem', marginBottom: 4 }}>₹{book.price}</div>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 16 }}>Delivery by {deliveryDate()}</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 8 }}>Delivery by {deliveryDate()}</p>
+              {(book.stock ?? 1) > 0 && book.stock <= 5 && <p style={{ color: 'var(--accent-gold)', fontSize: '0.85rem', marginBottom: 8 }}>Only {book.stock} left in stock</p>}
+              {(book.stock ?? 1) <= 0 && <p style={{ color: 'var(--accent-red)', fontSize: '0.85rem', marginBottom: 8 }}>Currently out of stock</p>}
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button className="btn-primary-custom d-flex align-items-center gap-2" onClick={handleAddToCart}>
+                <button className="btn-primary-custom d-flex align-items-center gap-2" onClick={handleAddToCart}
+                  disabled={(book.stock ?? 1) <= 0} style={(book.stock ?? 1) <= 0 ? { opacity: 0.5, cursor: 'not-allowed' } : {}}>
                   <i className="bi bi-cart-plus"></i>
-                  {addedToCart ? 'Added!' : 'Add to Cart'}
+                  {(book.stock ?? 1) <= 0 ? 'Out of stock' : addedToCart ? 'Added!' : 'Add to Cart'}
                 </button>
                 <button className="btn-secondary-custom d-flex align-items-center gap-2" onClick={handleWishlist}>
                   <i className={`bi bi-heart${inWishlist ? '-fill' : ''}`} style={inWishlist ? { color: 'var(--accent-red)' } : {}}></i>
                   {inWishlist ? 'Wishlisted' : 'Add to Wishlist'}
                 </button>
               </div>
+
+              {actionError && <div className="alert-custom mt-2" style={{ fontSize: '0.8rem' }}>{actionError}</div>}
 
               <div style={{ display: 'flex', gap: 24, marginTop: 20, flexWrap: 'wrap' }}>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -195,7 +203,7 @@ export default function BookDetailPage() {
         </div>
 
         {/* Related reads sidebar */}
-        <div style={{ width: 260, flexShrink: 0 }}>
+        <div style={{ width: 280, flexShrink: 0, position: 'sticky', top: 74, alignSelf: 'flex-start', maxHeight: 'calc(100vh - 90px)', overflowY: 'auto' }}>
           <div className="section-title">Related Reads</div>
           {related.map(rb => {
             const [rbg, rfg] = getCoverColor(rb.id)

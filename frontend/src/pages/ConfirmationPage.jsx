@@ -18,7 +18,7 @@ export default function ConfirmationPage() {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(135deg, #0d1b3e 0%, #1a0a2e 50%, #0a1628 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, overflowY: 'auto', padding: 20 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--overlay-bg)', display: 'flex', zIndex: 200, overflowY: 'auto', padding: 20 }}>
       {/* Decorative shapes */}
       <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         {[...Array(8)].map((_, i) => (

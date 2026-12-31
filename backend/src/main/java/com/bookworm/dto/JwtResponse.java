@@ -11,4 +11,5 @@ public class JwtResponse {
     private String username;
     private String email;
     private Integer giftPoints;
+    private String role;
 }

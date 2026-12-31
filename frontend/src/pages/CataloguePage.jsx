@@ -67,7 +67,7 @@ export default function CataloguePage() {
   })
 
   return (
-    <div style={{ display: 'flex', minHeight: 'calc(100vh - 60px)' }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start' }}>
       {/* Sidebar */}
       <div className="sidebar d-none d-md-block">
         <div style={{ padding: '16px 0' }}>
@@ -81,7 +81,7 @@ export default function CataloguePage() {
       </div>
 
       {/* Main content */}
-      <div style={{ flex: 1, padding: '20px', overflowY: 'auto' }}>
+      <div style={{ flex: 1, minWidth: 0, padding: '20px 24px 40px' }}>
         {/* Filter bar */}
         <div className="filter-bar">
           <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>

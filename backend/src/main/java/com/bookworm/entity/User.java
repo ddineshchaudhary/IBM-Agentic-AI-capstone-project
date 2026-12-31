@@ -26,6 +26,11 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    // USER or ADMIN (existing rows default to USER)
+    @JsonIgnore
+    @Column(columnDefinition = "varchar(20) default 'USER'")
+    private String role = "USER";
+
     @Column(name = "gift_points")
     private Integer giftPoints = 0;
 

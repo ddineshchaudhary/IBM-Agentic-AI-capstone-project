@@ -16,7 +16,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     List<Book> findByCategory(Category category);
     List<Book> findByCategoryId(Long categoryId);
 
-    @Query("SELECT b FROM Book b WHERE " +
+    @Query("SELECT b FROM Book b WHERE b.active = true AND " +
            "(:categoryId IS NULL OR b.category.id = :categoryId) AND " +
            "(:format IS NULL OR b.format = :format) AND " +
            "(:language IS NULL OR b.language = :language) AND " +
@@ -30,12 +30,12 @@ public interface BookRepository extends JpaRepository<Book, Long> {
                                @Param("maxPrice") BigDecimal maxPrice,
                                @Param("search") String search);
 
-    @Query("SELECT b FROM Book b WHERE b.category IN :categories AND b.id NOT IN :excludeIds")
+    @Query("SELECT b FROM Book b WHERE b.active = true AND b.category IN :categories AND b.id NOT IN :excludeIds")
     List<Book> findByCategoryInAndIdNotIn(@Param("categories") List<Category> categories,
                                           @Param("excludeIds") List<Long> excludeIds);
 
     List<Book> findByAuthor(String author);
 
-    @Query("SELECT DISTINCT b.author FROM Book b ORDER BY b.author")
+    @Query("SELECT DISTINCT b.author FROM Book b WHERE b.active = true ORDER BY b.author")
     List<String> findAllAuthors();
 }

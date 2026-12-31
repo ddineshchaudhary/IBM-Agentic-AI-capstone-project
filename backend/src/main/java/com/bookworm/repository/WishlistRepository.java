@@ -11,4 +11,5 @@ public interface WishlistRepository extends JpaRepository<Wishlist, Long> {
     Optional<Wishlist> findByUserIdAndBookId(Long userId, Long bookId);
     boolean existsByUserIdAndBookId(Long userId, Long bookId);
     void deleteByUserIdAndBookId(Long userId, Long bookId);
+    void deleteByBookId(Long bookId);
 }

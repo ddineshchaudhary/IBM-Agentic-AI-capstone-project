@@ -34,16 +34,24 @@ public class CartController {
                                        @RequestBody Map<String, Object> body) {
         Long bookId = Long.valueOf(body.get("bookId").toString());
         int quantity = body.containsKey("quantity") ? Integer.parseInt(body.get("quantity").toString()) : 1;
-        CartItem item = cartService.addToCart(getUserId(auth), bookId, quantity);
-        return ResponseEntity.ok(item);
+        try {
+            CartItem item = cartService.addToCart(getUserId(auth), bookId, quantity);
+            return ResponseEntity.ok(item);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @PutMapping("/update/{itemId}")
     public ResponseEntity<?> updateCart(@RequestHeader("Authorization") String auth,
                                         @PathVariable Long itemId,
                                         @RequestBody Map<String, Integer> body) {
-        CartItem item = cartService.updateQuantity(getUserId(auth), itemId, body.get("quantity"));
-        return ResponseEntity.ok(item != null ? item : Map.of("message", "Item removed"));
+        try {
+            CartItem item = cartService.updateQuantity(getUserId(auth), itemId, body.get("quantity"));
+            return ResponseEntity.ok(item != null ? item : Map.of("message", "Item removed"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @DeleteMapping("/remove/{itemId}")

@@ -33,7 +33,8 @@ public class AuthService {
         user.setGiftPoints(0);
         user = userRepository.save(user);
         String token = jwtUtil.generateToken(user.getEmail(), user.getId());
-        return new JwtResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getGiftPoints());
+        return new JwtResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getGiftPoints(),
+                user.getRole() == null ? "USER" : user.getRole());
     }
 
     public JwtResponse login(LoginRequest request) {
@@ -43,7 +44,8 @@ public class AuthService {
             throw new RuntimeException("Invalid email or password");
         }
         String token = jwtUtil.generateToken(user.getEmail(), user.getId());
-        return new JwtResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getGiftPoints());
+        return new JwtResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getGiftPoints(),
+                user.getRole() == null ? "USER" : user.getRole());
     }
 
     public User getCurrentUser(String email) {

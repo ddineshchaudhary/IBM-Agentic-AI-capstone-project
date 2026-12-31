@@ -20,7 +20,7 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       const res = await api.post('/auth/register', { username: form.username, email: form.email, password: form.password })
-      login({ id: res.data.userId, username: res.data.username, email: res.data.email, giftPoints: res.data.giftPoints }, res.data.token)
+      login({ id: res.data.userId, username: res.data.username, email: res.data.email, giftPoints: res.data.giftPoints, role: res.data.role }, res.data.token)
       await fetchCart()
       navigate('/')
     } catch (err) {
@@ -34,7 +34,7 @@ export default function RegisterPage() {
     <div style={{ minHeight: 'calc(100vh - 60px)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
       <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 12, padding: 40, width: 420, maxWidth: '95vw' }}>
         <div className="text-center mb-4">
-          <i className="bi bi-book-fill" style={{ color: '#388bfd', fontSize: '2rem' }}></i>
+          <i className="bi bi-book-fill" style={{ color: 'var(--accent-blue)', fontSize: '2rem' }}></i>
           <h4 className="mt-2" style={{ color: 'var(--text-primary)' }}>Create Account</h4>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Join Book Worm today</p>
         </div>

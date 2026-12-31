@@ -51,6 +51,16 @@ public class OrderService {
             throw new RuntimeException("Cart is empty");
         }
 
+        // Make sure every book is still available in the requested quantity
+        for (CartItem ci : cartItems) {
+            Book b = ci.getBook();
+            int inStock = b.getStock() == null ? 0 : b.getStock();
+            if (Boolean.FALSE.equals(b.getActive()) || ci.getQuantity() > inStock) {
+                throw new RuntimeException("\"" + b.getTitle() + "\" is not available in the requested quantity (in stock: "
+                        + (Boolean.FALSE.equals(b.getActive()) ? 0 : inStock) + ")");
+            }
+        }
+
         User user = userRepository.findById(userId).orElseThrow();
 
         BigDecimal subtotal = cartItems.stream()
@@ -70,7 +80,7 @@ public class OrderService {
         if (req.getUseGiftPoints() != null && req.getUseGiftPoints() && req.getGiftPointsToUse() != null) {
             int availablePoints = user.getGiftPoints();
             int requestedPoints = req.getGiftPointsToUse();
-            int maxAllowed = subtotal.divide(BigDecimal.TWO, 0, RoundingMode.DOWN).intValue();
+            int maxAllowed = subtotal.divide(BigDecimal.valueOf(2), 0, RoundingMode.DOWN).intValue();
             giftPointsUsed = Math.min(requestedPoints, Math.min(availablePoints, maxAllowed));
             discount = discount.add(BigDecimal.valueOf(giftPointsUsed));
         }
@@ -111,6 +121,13 @@ public class OrderService {
             oi.setQuantity(ci.getQuantity());
             oi.setPrice(ci.getBook().getPrice());
             orderItemRepository.save(oi);
+            order.getOrderItems().add(oi);
+
+            // Reduce stock and count the sale
+            Book sold = ci.getBook();
+            sold.setStock(sold.getStock() - ci.getQuantity());
+            sold.setSells((sold.getSells() == null ? 0 : sold.getSells()) + ci.getQuantity());
+            bookRepository.save(sold);
         }
 
         // Deduct gift points used, earn 10 points per ₹100 spent
@@ -120,7 +137,7 @@ public class OrderService {
 
         cartItemRepository.deleteByUserId(userId);
 
-        return orderRepository.findById(order.getId()).orElse(order);
+        return order;
     }
 
     @Transactional
@@ -133,11 +150,25 @@ public class OrderService {
         if (order.getCreatedAt().isBefore(LocalDateTime.now().minusHours(24))) {
             throw new RuntimeException("Cancellation window has expired (24 hours)");
         }
+        return cancelAndRestore(order);
+    }
+
+    /** Marks an order cancelled, puts the books back in stock and refunds gift points. */
+    @Transactional
+    public Order cancelAndRestore(Order order) {
+        if ("CANCELLED".equals(order.getStatus())) return order;
         order.setStatus("CANCELLED");
 
+        for (OrderItem oi : order.getOrderItems()) {
+            Book b = oi.getBook();
+            b.setStock((b.getStock() == null ? 0 : b.getStock()) + oi.getQuantity());
+            b.setSells(Math.max(0, (b.getSells() == null ? 0 : b.getSells()) - oi.getQuantity()));
+            bookRepository.save(b);
+        }
+
         // Refund gift points used
-        if (order.getGiftPointsUsed() > 0) {
-            User user = userRepository.findById(userId).orElseThrow();
+        if (order.getGiftPointsUsed() != null && order.getGiftPointsUsed() > 0) {
+            User user = order.getUser();
             user.setGiftPoints(user.getGiftPoints() + order.getGiftPointsUsed());
             userRepository.save(user);
         }

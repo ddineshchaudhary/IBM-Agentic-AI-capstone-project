@@ -29,25 +29,34 @@ public class BookService {
     }
 
     public Book getById(Long id) {
-        return bookRepository.findById(id)
+        Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Book not found"));
+        if (Boolean.FALSE.equals(book.getActive())) {
+            throw new RuntimeException("Book not found");
+        }
+        return book;
+    }
+
+    // Books an admin has hidden are not shown in the store
+    private List<Book> visible(List<Book> books) {
+        return books.stream().filter(b -> !Boolean.FALSE.equals(b.getActive())).collect(Collectors.toList());
     }
 
     public List<Book> getFeatured() {
-        return bookRepository.findByIsFeaturedTrue();
+        return visible(bookRepository.findByIsFeaturedTrue());
     }
 
     public List<Book> getBestsellers() {
-        return bookRepository.findByIsBestsellerTrue();
+        return visible(bookRepository.findByIsBestsellerTrue());
     }
 
     public List<Book> getNewLaunches() {
-        return bookRepository.findByIsNewLaunchTrue();
+        return visible(bookRepository.findByIsNewLaunchTrue());
     }
 
     public List<Book> getRelated(Long bookId) {
         Book book = getById(bookId);
-        List<Book> related = bookRepository.findByCategory(book.getCategory());
+        List<Book> related = visible(bookRepository.findByCategory(book.getCategory()));
         return related.stream()
                 .filter(b -> !b.getId().equals(bookId))
                 .limit(5)
@@ -57,7 +66,7 @@ public class BookService {
     public List<Book> getRecommended(Long userId) {
         List<Order> orders = orderRepository.findByUserIdOrderByCreatedAtDesc(userId);
         if (orders.isEmpty()) {
-            return bookRepository.findByIsFeaturedTrue();
+            return visible(bookRepository.findByIsFeaturedTrue());
         }
         List<Category> orderedCategories = orders.stream()
                 .flatMap(o -> o.getOrderItems().stream())
@@ -73,12 +82,12 @@ public class BookService {
                 .collect(Collectors.toList());
 
         if (orderedBookIds.isEmpty()) {
-            return bookRepository.findByIsFeaturedTrue();
+            return visible(bookRepository.findByIsFeaturedTrue());
         }
 
         List<Book> recommended = bookRepository.findByCategoryInAndIdNotIn(orderedCategories, orderedBookIds);
         if (recommended.isEmpty()) {
-            return bookRepository.findByIsFeaturedTrue();
+            return visible(bookRepository.findByIsFeaturedTrue());
         }
         return recommended.stream().limit(6).collect(Collectors.toList());
     }
@@ -88,6 +97,6 @@ public class BookService {
     }
 
     public List<Book> getBooksByAuthor(String author) {
-        return bookRepository.findByAuthor(author);
+        return visible(bookRepository.findByAuthor(author));
     }
 }
